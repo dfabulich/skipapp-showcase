@@ -10,6 +10,7 @@ struct ButtonPlayground: View {
                 Button(action: { tapCount += 1 }) {
                     Text(".init(action:label:): \(tapCount)")
                 }
+                .accessibilityIdentifier("first_button")
                 Button(".init(_ label:action:): \(tapCount)") {
                     tapCount += 1
                 }
