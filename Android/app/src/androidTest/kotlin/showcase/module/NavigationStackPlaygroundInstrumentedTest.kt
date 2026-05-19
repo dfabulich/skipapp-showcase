@@ -13,11 +13,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.test.espresso.IdlingPolicies
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import java.util.concurrent.TimeUnit
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -38,6 +41,17 @@ private const val PLAYGROUND_PUSHED_TEXT = "Pushed"
 
 @RunWith(AndroidJUnit4::class)
 class NavigationStackPlaygroundInstrumentedTest {
+
+    companion object {
+        private const val IDLE_TIMEOUT_SECONDS = 10L
+
+        @JvmStatic
+        @BeforeClass
+        fun configureIdlingPolicies() {
+            IdlingPolicies.setMasterPolicyTimeout(IDLE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            IdlingPolicies.setIdlingResourceTimeout(IDLE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        }
+    }
 
     private val composeTestRule = createAndroidComposeRule<MainActivity>()
 
