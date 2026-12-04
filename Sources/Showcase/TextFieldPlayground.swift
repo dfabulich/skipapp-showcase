@@ -63,6 +63,7 @@ struct TextFieldPlayground: View {
                     #endif
                 TextField("One Time Code", text: $text)
                     .textContentType(.oneTimeCode)
+                VerticalTextFieldsView()
                 #if !os(Android) || !SKIP_MODE_FUSE // not yet available in Skip Fuse
                 if #available(iOS 18.0, *) {
                     TextSelectionView(text: $text)
@@ -96,6 +97,39 @@ struct TextFieldPlayground: View {
         }
 
         return result
+    }
+}
+
+/// Vertical-axis fields with and without `lineLimit(_:reservesSpace:)`, empty and overflowing.
+struct VerticalTextFieldsView: View {
+    static let sixLines = "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6"
+    @State var unlimitedEmpty = ""
+    @State var unlimitedThreeLines = "Line 1\nLine 2\nLine 3"
+    @State var limitedEmpty = ""
+    @State var limitedOverflow = VerticalTextFieldsView.sixLines
+    @State var reservedEmpty = ""
+    @State var reservedOverflow = VerticalTextFieldsView.sixLines
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Vertical axis")
+            TextField("Vertical, no limit, empty", text: $unlimitedEmpty, axis: .vertical)
+                .accessibilityIdentifier("vertical_unlimited_empty")
+            TextField("Vertical, no limit, 3 lines", text: $unlimitedThreeLines, axis: .vertical)
+                .accessibilityIdentifier("vertical_unlimited_three_lines")
+            TextField("Vertical, lineLimit(3), empty", text: $limitedEmpty, axis: .vertical)
+                .lineLimit(3)
+                .accessibilityIdentifier("vertical_limit3_empty")
+            TextField("Vertical, lineLimit(3), 6 lines", text: $limitedOverflow, axis: .vertical)
+                .lineLimit(3)
+                .accessibilityIdentifier("vertical_limit3_overflow")
+            TextField("Vertical, lineLimit(3, reservesSpace: true), empty", text: $reservedEmpty, axis: .vertical)
+                .lineLimit(3, reservesSpace: true)
+                .accessibilityIdentifier("vertical_reserved3_empty")
+            TextField("Vertical, lineLimit(3, reservesSpace: true), 6 lines", text: $reservedOverflow, axis: .vertical)
+                .lineLimit(3, reservesSpace: true)
+                .accessibilityIdentifier("vertical_reserved3_overflow")
+        }
     }
 }
 
