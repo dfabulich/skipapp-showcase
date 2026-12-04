@@ -137,6 +137,8 @@ class SafeAreaPlaygroundInstrumentedTest {
                 hasTestTag(SEARCH_FIELD_TEST_TAG).not(),
         ).performClick()
         composeTestRule.waitForIdle()
+        // SkipUI ignores a navigation within 350 ms of the previous one (minimumNavigationInterval).
+        Thread.sleep(400)
         logTree("openSafeAreaPlayground_end")
     }
 
