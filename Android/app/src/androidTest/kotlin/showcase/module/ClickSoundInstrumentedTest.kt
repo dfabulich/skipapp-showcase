@@ -7,6 +7,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.platform.LocalSoundEffect
 import androidx.compose.ui.platform.SoundEffect
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
@@ -14,12 +17,15 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -94,12 +100,24 @@ class ClickSoundInstrumentedTest {
 
     @Test
     fun playgroundListRow_playsOneClickSound() {
-        val n = soundsDuring("playground list row") {
-            openPlayground("Button", "Button")
+        // The same steps as openPlaygroundFromList, counted per tap.
+        val tab = soundsDuring("Showcase tab tap") {
+            composeTestRule.onNode(
+                hasText("Showcase") and hasClickAction() and
+                    hasAnyAncestor(hasTestTag(PlaygroundScreenshotHarness.TAB_BAR_TEST_TAG)),
+            ).performClick()
         }
-        // openPlaygroundFromList taps the Showcase tab, then the row: one sound each.
-        assertEquals(2, n)
+        composeTestRule.onNodeWithTag(PlaygroundScreenshotHarness.SEARCH_FIELD_TEST_TAG, useUnmergedTree = true)
+            .performTextInput("Button")
+        val row = soundsDuring("playground list row tap") {
+            composeTestRule.onNode(
+                hasText("Button", substring = false) and
+                    hasTestTag(PlaygroundScreenshotHarness.SEARCH_FIELD_TEST_TAG).not(),
+            ).performClick()
+        }
         composeTestRule.onNode(hasText(".init(_ label:action:)", substring = true)).assertExists()
+        assertEquals("tab tap", 1, tab)
+        assertEquals("row tap", 1, row)
     }
 
     @Test
@@ -126,7 +144,7 @@ class ClickSoundInstrumentedTest {
     fun disabledButton_playsNoClickSound() {
         openPlayground("Button", "Button")
         val node = composeTestRule.onNode(hasText(".bordered, .disabled(true): 0", substring = true))
-        node.performScrollTo()
+        node.performScrollTo().assertIsDisplayed().assertIsNotEnabled()
         val n = soundsDuring("disabled Button tap") { node.performClick() }
         composeTestRule.onNode(hasText(".bordered, .disabled(true): 0", substring = true)).assertExists()
         assertEquals(0, n)
@@ -135,9 +153,12 @@ class ClickSoundInstrumentedTest {
     @Test
     fun toggle_playsOneClickSoundPerTap() {
         openPlayground("Toggle", "Toggle")
-        val n = soundsDuring("Toggle tap") {
-            composeTestRule.onAllNodes(isToggleable()).onFirst().performClick()
-        }
+        val toggle = composeTestRule.onAllNodes(isToggleable()).onFirst()
+        val before = toggle.fetchSemanticsNode().config[SemanticsProperties.ToggleableState]
+        val n = soundsDuring("Toggle tap") { toggle.performClick() }
+        val after = composeTestRule.onAllNodes(isToggleable()).onFirst()
+            .fetchSemanticsNode().config[SemanticsProperties.ToggleableState]
+        assertNotEquals("toggle state changes", before, after)
         assertEquals(1, n)
     }
 
@@ -160,6 +181,7 @@ class ClickSoundInstrumentedTest {
                     hasAnyAncestor(hasTestTag(PlaygroundScreenshotHarness.TAB_BAR_TEST_TAG)),
             ).performClick()
         }
+        composeTestRule.onNode(hasText("Skip Technology", substring = true)).assertExists()
         assertEquals(1, n)
     }
 }

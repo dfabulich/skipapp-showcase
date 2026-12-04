@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,15 +41,33 @@ class AdaptiveTabViewInstrumentedTest {
         }
     }).around(composeTestRule)
 
-    private fun shell(command: String) {
+    private fun shell(command: String): String {
         val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { String(it.readBytes()) }
+    }
+
+    /** `wm size`/`wm density` print "Override ...: X" only when an override is set. */
+    private fun override(command: String): String? =
+        Regex("""Override [a-z]+: (\S+)""").find(shell(command))?.groupValues?.get(1)
+
+    private var savedSize: String? = null
+    private var savedDensity: String? = null
+
+    @Before
+    fun saveDisplay() {
+        savedSize = override("wm size")
+        savedDensity = override("wm density")
+        Log.i("AdaptiveTabViewTest", "saved display overrides size=$savedSize density=$savedDensity")
+    }
+
+    private fun restoreDisplay() {
+        shell("wm size ${savedSize ?: "reset"}")
+        shell("wm density ${savedDensity ?: "reset"}")
     }
 
     @After
     fun resetDisplay() {
-        shell("wm size reset")
-        shell("wm density reset")
+        restoreDisplay()
         Thread.sleep(1_500)
     }
 
@@ -92,8 +111,7 @@ class AdaptiveTabViewInstrumentedTest {
             .assertExists()
         assertSettingsSelected("tablet")
 
-        shell("wm size reset")
-        shell("wm density reset")
+        restoreDisplay()
         settle()
         val phoneAgain = tabBarBounds("phone again")
         assertTrue("phone again: bottom bar", phoneAgain.right - phoneAgain.left > phoneAgain.bottom - phoneAgain.top)
