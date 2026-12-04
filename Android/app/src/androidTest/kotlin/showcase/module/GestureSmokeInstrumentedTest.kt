@@ -3,12 +3,17 @@ package showcase.module
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -61,14 +66,22 @@ class GestureSmokeInstrumentedTest {
         composeTestRule.onNodeWithText("Current Page: 2").assertExists()
     }
 
-    /** Horizontal swipe across the paging TabView, as a fraction of its width. */
-    private fun swipePager(fraction: Float, durationMillis: Long) {
-        composeTestRule.onNodeWithText("Paging Tab 2").performTouchInput {
-            val y = centerY
-            val startX = width * 0.8f
-            swipe(Offset(startX, y), Offset(startX - width * fraction, y), durationMillis)
+    /**
+     * Horizontal swipe across the window at the vertical center of [anchorText], as a fraction of the window width.
+     * Swiping on the root avoids depending on the size of the (small) text node that anchors the gesture.
+     */
+    private fun swipeAcrossWindowAt(anchorText: String, fromFraction: Float, toFraction: Float, durationMillis: Long) {
+        val anchor = composeTestRule.onNodeWithText(anchorText).fetchSemanticsNode().boundsInRoot
+        composeTestRule.onRoot().performTouchInput {
+            val y = anchor.center.y
+            swipe(Offset(width * fromFraction, y), Offset(width * toFraction, y), durationMillis)
         }
         settle()
+    }
+
+    /** Horizontal swipe across the paging TabView, as a fraction of the window width. */
+    private fun swipePager(fraction: Float, durationMillis: Long) {
+        swipeAcrossWindowAt("Paging Tab 2", 0.8f, 0.8f - fraction, durationMillis)
     }
 
     @Test
@@ -123,12 +136,17 @@ class GestureSmokeInstrumentedTest {
     @Test
     fun listSwipeAction_revealsAndRunsAction() {
         PlaygroundScreenshotHarness.openPlaygroundFromList(composeTestRule, "List", "List")
-        composeTestRule.onNode(hasText(".swipeActions") and hasClickAction()).performClick()
-        settle()
-        composeTestRule.onNodeWithText("Row 1 — Add to favorites").performTouchInput {
-            swipe(Offset(width * 0.9f, centerY), Offset(width * 0.55f, centerY), 400)
+        // The search field's keyboard is still up and covers the lower rows; touches can't be injected into it.
+        composeTestRule.runOnUiThread {
+            val window = composeTestRule.activity.window
+            WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.ime())
         }
         settle()
+        // The row is in a lazy list and may be below the fold, so it isn't composed until the list scrolls to it.
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(".swipeActions"))
+        composeTestRule.onNode(hasText(".swipeActions") and hasClickAction()).performClick()
+        settle()
+        swipeAcrossWindowAt("Row 1 — Add to favorites", 0.9f, 0.5f, 400)
         composeTestRule.onNode(hasText("Pin") and hasClickAction()).performClick()
         settle()
         composeTestRule.onNodeWithText("Pinned row 1").assertExists()

@@ -101,20 +101,11 @@ class AdaptiveTabViewInstrumentedTest {
     }
 
     private fun assertSettingsSelected(label: String) {
-        val selected = composeTestRule.onAllNodes(
-            hasText("Settings") and hasAnyAncestor(hasTestTag(PlaygroundScreenshotHarness.TAB_BAR_TEST_TAG)),
-            useUnmergedTree = true,
-        ).fetchSemanticsNodes()
-        Log.i("AdaptiveTabViewTest", "$label: Settings tab nodes ${selected.map { it.config }}")
-        assertTrue(
-            "$label: Settings tab stays selected",
-            composeTestRule.onAllNodes(
-                androidx.compose.ui.test.isSelected() and
-                    hasAnyAncestor(hasTestTag(PlaygroundScreenshotHarness.TAB_BAR_TEST_TAG)),
-                useUnmergedTree = true,
-            ).fetchSemanticsNodes().any { node ->
-                node.config.toString().contains("Settings")
-            },
-        )
+        // Merged tree: the tab item's selected state and its "Settings" text merge into one node.
+        val selected = composeTestRule.onAllNodes(androidx.compose.ui.test.isSelected())
+            .fetchSemanticsNodes()
+            .map { it.config.toString() }
+        Log.i("AdaptiveTabViewTest", "$label: selected nodes $selected")
+        assertTrue("$label: Settings tab stays selected", selected.any { it.contains("Settings") })
     }
 }
